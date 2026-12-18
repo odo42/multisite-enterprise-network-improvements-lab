@@ -42,8 +42,6 @@ A five-site Cisco Packet Tracer lab connecting **Lomme**, **Roubaix**, **Dunkerq
 2. Apply `configs/` in order: routers → VTP servers (`SW-A1`, `SW-B1`, `SW-D1`) → remaining switches.
 3. Verify TFTP (`192.168.100.1/24`), Internet server (`209.161.47.2/24`), DHCP leases, and [`docs/verification.md`](docs/verification.md).
 
-> Lab-only credentials: SSH `admin` / `mourad`, enable `class`.
-
 ## Infrastructure Improvements & Recommendations
 
 Summarized from [`docs/security-review.md`](docs/security-review.md), which documents the current lab design gaps and how to evolve this topology toward a production-ready enterprise network:
