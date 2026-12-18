@@ -1,0 +1,57 @@
+! SW-D2 (2960, VTP client)
+enable
+configure terminal
+hostname SW-D2
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.fr
+vtp password red
+vtp mode client
+interface range f0/5-7
+ switchport mode trunk
+ channel-group 2 mode active
+ no shutdown
+exit
+interface port-channel 2
+ switchport mode trunk
+exit
+interface range f0/8-10
+ switchport mode trunk
+ channel-group 3 mode active
+ no shutdown
+exit
+interface port-channel 3
+ switchport mode trunk
+exit
+interface f0/11
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+exit
+interface f0/12
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+exit
+interface f0/13
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 1.1.1.2 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 1.1.1.254
+end
+write memory
