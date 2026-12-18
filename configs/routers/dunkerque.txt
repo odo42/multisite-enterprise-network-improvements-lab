@@ -1,0 +1,59 @@
+! DUNKERQUE (2911) : router-on-a-stick
+enable
+configure terminal
+hostname Dunkerque
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface s0/0/1
+ ip address 10.59.2.2 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+interface s0/0/0
+ ip address 10.59.3.2 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+interface g0/0
+ no shutdown
+exit
+interface g0/0.1
+ encapsulation dot1Q 1 native
+ ip address 1.1.1.254 255.255.255.0
+exit
+interface g0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.254 255.255.255.0
+ ip helper-address 192.168.100.254
+exit
+interface g0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.254 255.255.255.0
+ ip helper-address 192.168.100.254
+exit
+interface g0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.30.254 255.255.255.0
+ ip helper-address 192.168.100.254
+exit
+router eigrp 1
+ no auto-summary
+ network 10.59.2.0 0.0.0.3
+ network 10.59.3.0 0.0.0.3
+ network 1.1.1.0 0.0.0.255
+ network 192.168.10.0 0.0.0.255
+ network 192.168.20.0 0.0.0.255
+ network 192.168.30.0 0.0.0.255
+exit
+end
+write memory

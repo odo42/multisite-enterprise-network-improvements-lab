@@ -1,0 +1,33 @@
+! VILLENEUVE-D'ASCQ (2911) : static only
+enable
+configure terminal
+hostname Villeneuve-D'Ascq
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface s0/0/1
+ ip address 10.59.4.2 255.255.255.252
+ no shutdown
+exit
+interface g0/0
+ ip address 192.168.200.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.201.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 10.59.4.1
+end
+write memory
