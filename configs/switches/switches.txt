@@ -1,0 +1,670 @@
+! ==================================================
+! FILE: l3-a.txt
+! ==================================================
+! L3-A (3650-24PS, add a power supply first)
+enable
+configure terminal
+hostname L3-A
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.a.fr
+vtp password red
+vtp mode client
+ip routing
+interface range g1/0/2-3
+ switchport mode trunk
+ no shutdown
+exit
+interface g1/0/1
+ no switchport
+ ip address 10.59.5.1 255.255.255.252
+ no shutdown
+exit
+interface vlan 1
+ ip address 3.3.3.254 255.255.255.0
+ no shutdown
+exit
+interface vlan 40
+ ip address 192.168.40.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface vlan 50
+ ip address 192.168.50.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface vlan 60
+ ip address 192.168.60.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+router eigrp 1
+ no auto-summary
+ network 10.59.5.0 0.0.0.3
+ network 3.3.3.0 0.0.0.255
+ network 192.168.40.0 0.0.0.255
+ network 192.168.50.0 0.0.0.255
+ network 192.168.60.0 0.0.0.255
+ passive-interface vlan 1
+ passive-interface vlan 40
+ passive-interface vlan 50
+ passive-interface vlan 60
+exit
+end
+write memory
+
+! ==================================================
+! FILE: l3-b.txt
+! ==================================================
+! L3-B (3650-24PS, add a power supply first)
+enable
+configure terminal
+hostname L3-B
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.b.fr
+vtp password red
+vtp mode client
+ip routing
+interface range g1/0/2-3
+ switchport mode trunk
+ no shutdown
+exit
+interface g1/0/1
+ no switchport
+ ip address 10.59.5.2 255.255.255.252
+ no shutdown
+exit
+interface g1/0/4
+ no switchport
+ ip address 192.168.0.1 255.255.255.0
+ no shutdown
+exit
+interface vlan 1
+ ip address 2.2.2.254 255.255.255.0
+ no shutdown
+exit
+interface vlan 70
+ ip address 192.168.70.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface vlan 80
+ ip address 192.168.80.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface vlan 90
+ ip address 192.168.90.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+router eigrp 1
+ no auto-summary
+ network 10.59.5.0 0.0.0.3
+ network 2.2.2.0 0.0.0.255
+ network 192.168.70.0 0.0.0.255
+ network 192.168.80.0 0.0.0.255
+ network 192.168.90.0 0.0.0.255
+ network 192.168.0.0 0.0.0.255
+ passive-interface vlan 1
+ passive-interface vlan 70
+ passive-interface vlan 80
+ passive-interface vlan 90
+exit
+end
+write memory
+
+! ==================================================
+! FILE: sw-a1.txt
+! ==================================================
+! SW-A1 (2960, VTP server)
+enable
+configure terminal
+hostname SW-A1
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.a.fr
+vtp password red
+vtp mode server
+interface g0/1
+ switchport mode trunk
+ no shutdown
+exit
+vlan 40
+ name VLAN40
+exit
+vlan 50
+ name VLAN50
+exit
+vlan 60
+ name VLAN60
+exit
+interface f0/1-5
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+exit
+interface f0/6-10
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+exit
+interface f0/11-15
+ switchport mode access
+ switchport access vlan 60
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 3.3.3.2 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 3.3.3.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-a2.txt
+! ==================================================
+! SW-A2 (2960, VTP client)
+enable
+configure terminal
+hostname SW-A2
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.a.fr
+vtp password red
+vtp mode client
+interface g0/1
+ switchport mode trunk
+ no shutdown
+exit
+interface f0/1-5
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+exit
+interface f0/6-10
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+exit
+interface f0/11-15
+ switchport mode access
+ switchport access vlan 60
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 3.3.3.3 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 3.3.3.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-b1.txt
+! ==================================================
+! SW-B1 (2960, VTP server)
+enable
+configure terminal
+hostname SW-B1
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.b.fr
+vtp password red
+vtp mode server
+interface g0/1
+ switchport mode trunk
+ no shutdown
+exit
+vlan 70
+ name VLAN70
+exit
+vlan 80
+ name VLAN80
+exit
+vlan 90
+ name VLAN90
+exit
+interface f0/1-5
+ switchport mode access
+ switchport access vlan 70
+ spanning-tree portfast
+exit
+interface f0/6-10
+ switchport mode access
+ switchport access vlan 80
+ spanning-tree portfast
+exit
+interface f0/11-15
+ switchport mode access
+ switchport access vlan 90
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 2.2.2.4 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 2.2.2.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-b2.txt
+! ==================================================
+! SW-B2 (2960, VTP client)
+enable
+configure terminal
+hostname SW-B2
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.b.fr
+vtp password red
+vtp mode client
+interface g0/1
+ switchport mode trunk
+ no shutdown
+exit
+interface f0/1-5
+ switchport mode access
+ switchport access vlan 70
+ spanning-tree portfast
+exit
+interface f0/6-10
+ switchport mode access
+ switchport access vlan 80
+ spanning-tree portfast
+exit
+interface f0/11-15
+ switchport mode access
+ switchport access vlan 90
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 2.2.2.1 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 2.2.2.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-d1.txt
+! ==================================================
+! SW-D1 (2960, VTP server)
+enable
+configure terminal
+hostname SW-D1
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.fr
+vtp password red
+vtp mode server
+vlan 10
+ name VLAN10
+exit
+vlan 20
+ name VLAN20
+exit
+vlan 30
+ name VLAN30
+exit
+interface g0/1
+ switchport mode trunk
+ no shutdown
+exit
+interface range f0/2-4
+ switchport mode trunk
+ channel-group 1 mode active
+ no shutdown
+exit
+interface port-channel 1
+ switchport mode trunk
+exit
+interface range f0/8-10
+ switchport mode trunk
+ channel-group 3 mode active
+ no shutdown
+exit
+interface port-channel 3
+ switchport mode trunk
+exit
+interface f0/11
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+exit
+interface f0/12
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+exit
+interface f0/13
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 1.1.1.1 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 1.1.1.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-d2.txt
+! ==================================================
+! SW-D2 (2960, VTP client)
+enable
+configure terminal
+hostname SW-D2
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.fr
+vtp password red
+vtp mode client
+interface range f0/5-7
+ switchport mode trunk
+ channel-group 2 mode active
+ no shutdown
+exit
+interface port-channel 2
+ switchport mode trunk
+exit
+interface range f0/8-10
+ switchport mode trunk
+ channel-group 3 mode active
+ no shutdown
+exit
+interface port-channel 3
+ switchport mode trunk
+exit
+interface f0/11
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+exit
+interface f0/12
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+exit
+interface f0/13
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 1.1.1.2 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 1.1.1.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-d3.txt
+! ==================================================
+! SW-D3 (2960, VTP client)
+enable
+configure terminal
+hostname SW-D3
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+vtp domain red.fr
+vtp password red
+vtp mode client
+interface range f0/2-4
+ switchport mode trunk
+ channel-group 1 mode active
+ no shutdown
+exit
+interface port-channel 1
+ switchport mode trunk
+exit
+interface range f0/5-7
+ switchport mode trunk
+ channel-group 2 mode active
+ no shutdown
+exit
+interface port-channel 2
+ switchport mode trunk
+exit
+interface f0/11
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+exit
+interface f0/12
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+exit
+interface f0/13
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+exit
+interface vlan 1
+ ip address 1.1.1.3 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 1.1.1.254
+end
+write memory
+
+! ==================================================
+! FILE: sw-mb150.txt
+! ==================================================
+! SW-MB150 (2960)
+enable
+configure terminal
+hostname SW-MB150
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface vlan 1
+ ip address 192.168.150.150 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.150.254
+interface range f0/1-2
+ switchport mode access
+ spanning-tree portfast
+exit
+end
+write memory
+
+! ==================================================
+! FILE: sw-mb151.txt
+! ==================================================
+! SW-MB151 (2960)
+enable
+configure terminal
+hostname SW-MB151
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface vlan 1
+ ip address 192.168.151.151 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.151.254
+interface range f0/1-2
+ switchport mode access
+ spanning-tree portfast
+exit
+end
+write memory
+
+! ==================================================
+! FILE: sw-va200.txt
+! ==================================================
+! SW-VA200 (2960)
+configure terminal
+hostname SW-VA200
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface vlan 1
+ ip address 192.168.200.200 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.200.254
+interface range f0/1-2
+ switchport mode access
+ spanning-tree portfast
+exit
+end
+write memory
+
+! ==================================================
+! FILE: sw-va201.txt
+! ==================================================
+! SW-VA201 (2960)
+enable
+configure terminal
+hostname SW-VA201
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface vlan 1
+ ip address 192.168.201.201 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.201.254
+interface range f0/1-2
+ switchport mode access
+ spanning-tree portfast
+exit
+end
+write memory
