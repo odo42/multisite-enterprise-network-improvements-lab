@@ -1,0 +1,373 @@
+! ==================================================
+! FILE: dunkerque.txt
+! ==================================================
+! DUNKERQUE (2911) : router-on-a-stick
+enable
+configure terminal
+hostname Dunkerque
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface s0/0/1
+ ip address 10.59.2.2 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+interface s0/0/0
+ ip address 10.59.3.2 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+interface g0/0
+ no shutdown
+exit
+interface g0/0.1
+ encapsulation dot1Q 1 native
+ ip address 1.1.1.254 255.255.255.0
+exit
+interface g0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.254 255.255.255.0
+ ip helper-address 192.168.100.254
+exit
+interface g0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.254 255.255.255.0
+ ip helper-address 192.168.100.254
+exit
+interface g0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.30.254 255.255.255.0
+ ip helper-address 192.168.100.254
+exit
+router eigrp 1
+ no auto-summary
+ network 10.59.2.0 0.0.0.3
+ network 10.59.3.0 0.0.0.3
+ network 1.1.1.0 0.0.0.255
+ network 192.168.10.0 0.0.0.255
+ network 192.168.20.0 0.0.0.255
+ network 192.168.30.0 0.0.0.255
+exit
+end
+write memory
+
+! ==================================================
+! FILE: fai.txt
+! ==================================================
+! FAI (ISP)
+enable
+configure terminal
+hostname FAI
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface g0/0
+ ip address 10.59.59.2 255.255.255.252
+ no shutdown
+exit
+interface g0/1
+ ip address 209.161.47.1 255.255.255.0
+ no shutdown
+exit
+end
+write memory
+
+! ==================================================
+! FILE: lomme.txt
+! ==================================================
+! LOMME (2911 + 2x HWIC-2T) : EIGRP, NAT, DHCP, ACL
+enable
+configure terminal
+hostname Lomme
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface g0/0
+ ip address 10.59.59.1 255.255.255.252
+ ip nat outside
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.100.254 255.255.255.0
+ ip nat inside
+ ip access-group PROTECT-TFTP out
+ no shutdown
+exit
+interface s0/1/0
+ ip address 10.59.1.1 255.255.255.252
+ clock rate 64000
+ ip nat inside
+ no shutdown
+exit
+interface s0/0/1
+ ip address 10.59.0.2 255.255.255.252
+ ip nat inside
+ no shutdown
+exit
+interface s0/0/0
+ ip address 10.59.2.1 255.255.255.252
+ ip nat inside
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 10.59.59.2
+ip route 192.168.150.0 255.255.255.0 10.59.1.2
+ip route 192.168.151.0 255.255.255.0 10.59.1.2
+ip route 192.168.200.0 255.255.255.0 10.59.1.2
+ip route 192.168.201.0 255.255.255.0 10.59.1.2
+ip route 10.59.4.0 255.255.255.252 10.59.1.2
+router eigrp 1
+ no auto-summary
+ network 10.59.0.0 0.0.0.3
+ network 10.59.1.0 0.0.0.3
+ network 10.59.2.0 0.0.0.3
+ network 192.168.100.0 0.0.0.255
+ passive-interface g0/1
+ passive-interface s0/1/0
+ redistribute static
+exit
+! --- NAT (PAT) ---
+ip access-list standard NAT-INSIDE
+ permit 192.168.0.0 0.0.255.255
+ permit 1.1.1.0 0.0.0.255
+ permit 2.2.2.0 0.0.0.255
+ permit 3.3.3.0 0.0.0.255
+exit
+ip nat inside source list NAT-INSIDE interface g0/0 overload
+! --- ACL: no ICMP from the Roubaix side to the TFTP LAN ---
+ip access-list extended PROTECT-TFTP
+ deny icmp 192.168.0.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 192.168.40.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 192.168.50.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 192.168.60.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 192.168.70.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 192.168.80.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 192.168.90.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 2.2.2.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 3.3.3.0 0.0.0.255 192.168.100.0 0.0.0.255
+ deny icmp 10.59.5.0 0.0.0.3 192.168.100.0 0.0.0.255
+ deny icmp host 10.59.0.1 192.168.100.0 0.0.0.255
+ deny icmp host 10.59.3.1 192.168.100.0 0.0.0.255
+ permit ip any any
+exit
+! --- DHCP ---
+ip dhcp excluded-address 192.168.10.254
+ip dhcp excluded-address 192.168.20.254
+ip dhcp excluded-address 192.168.30.254
+ip dhcp excluded-address 192.168.40.254
+ip dhcp excluded-address 192.168.50.254
+ip dhcp excluded-address 192.168.60.254
+ip dhcp excluded-address 192.168.70.254
+ip dhcp excluded-address 192.168.80.254
+ip dhcp excluded-address 192.168.90.254
+ip dhcp excluded-address 192.168.150.254
+ip dhcp excluded-address 192.168.151.254
+ip dhcp excluded-address 192.168.200.254
+ip dhcp excluded-address 192.168.201.254
+ip dhcp excluded-address 192.168.150.150
+ip dhcp excluded-address 192.168.151.151
+ip dhcp excluded-address 192.168.200.200
+ip dhcp excluded-address 192.168.201.201
+ip dhcp pool LAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.254
+exit
+ip dhcp pool LAN20
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.254
+exit
+ip dhcp pool LAN30
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.254
+exit
+ip dhcp pool LAN40
+ network 192.168.40.0 255.255.255.0
+ default-router 192.168.40.254
+exit
+ip dhcp pool LAN50
+ network 192.168.50.0 255.255.255.0
+ default-router 192.168.50.254
+exit
+ip dhcp pool LAN60
+ network 192.168.60.0 255.255.255.0
+ default-router 192.168.60.254
+exit
+ip dhcp pool LAN70
+ network 192.168.70.0 255.255.255.0
+ default-router 192.168.70.254
+exit
+ip dhcp pool LAN80
+ network 192.168.80.0 255.255.255.0
+ default-router 192.168.80.254
+exit
+ip dhcp pool LAN90
+ network 192.168.90.0 255.255.255.0
+ default-router 192.168.90.254
+exit
+ip dhcp pool LAN150
+ network 192.168.150.0 255.255.255.0
+ default-router 192.168.150.254
+exit
+ip dhcp pool LAN151
+ network 192.168.151.0 255.255.255.0
+ default-router 192.168.151.254
+exit
+ip dhcp pool LAN200
+ network 192.168.200.0 255.255.255.0
+ default-router 192.168.200.254
+exit
+ip dhcp pool LAN201
+ network 192.168.201.0 255.255.255.0
+ default-router 192.168.201.254
+exit
+end
+write memory
+
+! ==================================================
+! FILE: marc-en-baroeul.txt
+! ==================================================
+! MARC-EN-BAROEUL (2911)
+enable
+configure terminal
+hostname Marc-en-baroeul
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface s0/0/0
+ ip address 10.59.4.1 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+interface s0/0/1
+ ip address 10.59.1.2 255.255.255.252
+ no shutdown
+exit
+interface g0/0
+ ip address 192.168.150.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.151.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+ip route 192.168.200.0 255.255.255.0 10.59.4.2
+ip route 192.168.201.0 255.255.255.0 10.59.4.2
+ip route 0.0.0.0 0.0.0.0 10.59.1.1
+end
+write memory
+
+! ==================================================
+! FILE: roubaix.txt
+! ==================================================
+! ROUBAIX (2911)
+enable
+configure terminal
+hostname Roubaix
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface s0/0/0
+ ip address 10.59.0.1 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+interface s0/0/1
+ ip address 10.59.3.1 255.255.255.252
+ no shutdown
+exit
+interface g0/0
+ ip address 192.168.0.254 255.255.255.0
+ no shutdown
+exit
+router eigrp 1
+ no auto-summary
+ network 10.59.0.0 0.0.0.3
+ network 10.59.3.0 0.0.0.3
+ network 192.168.0.0 0.0.0.255
+exit
+end
+write memory
+
+! ==================================================
+! FILE: villeneuve-d'ascq.txt
+! ==================================================
+! VILLENEUVE-D'ASCQ (2911) : static only
+enable
+configure terminal
+hostname Villeneuve-D'Ascq
+no ip domain-lookup
+ip domain-name lab.local
+enable secret class
+username admin secret mourad
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line console 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+exit
+interface s0/0/1
+ ip address 10.59.4.2 255.255.255.252
+ no shutdown
+exit
+interface g0/0
+ ip address 192.168.200.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+interface g0/1
+ ip address 192.168.201.254 255.255.255.0
+ ip helper-address 192.168.100.254
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 10.59.4.1
+end
+write memory
